@@ -83,7 +83,7 @@ module.exports = async (req, res) => {
     if (!name || !email || !usage) { res.status(400).json({ error: 'Please fill in all required fields.' }); return; }
     if (!consent) { res.status(400).json({ error: 'Please confirm the Privacy Policy.' }); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { res.status(400).json({ error: 'Please enter a valid email address.' }); return; }
-    if (!looksHuman(name) || !looksHuman(usage) || isGibberish(name) || isGibberish(usage)) { res.status(200).json({ success: true }); return; }
+    if (!looksHuman(name) || !looksHuman(usage) || isGibberish(name) || isGibberish(usage) || isAdSpam(name, [name, usage].join(' '))) { res.status(200).json({ success: true }); return; }
 
     if (!RESEND_API_KEY) { res.status(500).json({ error: 'Configuration error. Please contact us directly by email.' }); return; }
 
@@ -117,3 +117,14 @@ module.exports = async (req, res) => {
     res.status(500).json({ error: 'An unexpected error occurred.' });
   }
 };
+
+// Werbe-Spam über Kontaktformulare (z. B. "Tan-Through-Bikinis", Dez. 2026):
+// Name ohne einen einzigen Buchstaben (z. B. "999999999") oder ein Link im Text.
+// Funktionsdeklaration am Dateiende ist gehoistet und überall nutzbar.
+function isAdSpam(name, text) {
+  const n = String(name || '').trim();
+  if (n && !/\p{L}/u.test(n)) return true;
+  const t = String(text || '').toLowerCase();
+  if (/https?:\/\/|www\.|\b[a-z0-9-]+\.(store|shop|online|site|xyz|top|click|link)\b/.test(t)) return true;
+  return ['tanthroughswim.store', 'keemail.me'].some(d => t.includes(d));
+}
